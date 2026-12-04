@@ -6,6 +6,55 @@ Read `docs/PROJECT_DOCS.md` first for product scope and current decisions.
 Read `docs/TECHNOLOGY_STACK.md` before changing infrastructure, data, auth,
 storage, or deployment.
 
+## Software Factory
+
+### Detect the host first
+
+Before delegating or opening a browser, identify the active editor from session
+context and available tools. Follow that editor's orchestration and browser
+rules. An installed CLI alone does not identify the active editor.
+
+- **T3 Code.** Use native subagents for supported same-provider work. Use
+  `delegate_task` for cross-provider work, separate checkouts, and background
+  agents. Call `orchestrator_capabilities` before the first `delegate_task` in
+  the thread. For browser testing, call `preview_status` first and use
+  `preview_open` if no tab can be automated.
+- **Orca.** Load the `orchestration` skill for Orca workers and worktree
+  coordination. Load `orca-cli` and use the embedded Orca browser for browser
+  testing.
+- If the host, assigned model, or required tool is unavailable, report the
+  specific blocker. Follow the user's direction before switching models or
+  editors.
+
+### Roles and handoff
+
+- **Claude Opus leads.** Read the project docs, define scope and acceptance
+  criteria, delegate implementation, integrate the changes, and own final
+  verification.
+- **Claude Sonnet and Claude Haiku implement.** Give Sonnet feature work and
+  complex fixes. Give Haiku bounded fixes, tests, and other small tasks.
+- **Codex GPT-6.2 Sol (`gpt-6.2-sol`) reviews.** Review the integrated diff
+  against the acceptance criteria and this file. Report findings by severity
+  with file and line, a concrete failure scenario, and a suggested fix. Keep
+  the review read-only.
+
+Run independent work in parallel with clear file ownership. Sequence work that
+shares files or depends on another change. Each brief must tell the worker to
+read `AGENTS.md` and load the project-local
+[`$caveman`](.agents/skills/caveman/SKILL.md) and
+[`$ponytail`](.agents/skills/ponytail/SKILL.md) skills before starting, including
+for review. Give each worker its role, scope, acceptance criteria, and required
+checks. Workers report changed files, check results, and blockers.
+Give the reviewer the base ref, integrated diff, and check results. Opus
+resolves confirmed findings and requests a re-review of affected changes.
+
+### Browser verification
+
+Include browser verification in the plan for UI changes. Use the active
+editor's browser when the task and host allow it. Exercise the changed user
+flow and record the route, actions, and observed results. Report any browser
+checks that could not run.
+
 ## Setup
 
 - Install: `bun install`
@@ -40,6 +89,9 @@ This project uses feature-based architecture.
 Follow these defaults unless an existing feature already ships a different
 approved pattern for the same surface.
 
+- **Components.** Apply the `shadcn` skill for frontend work. Reuse shared
+  shadcn/ui components from `components/ui/` first. Add missing primitives
+  through the shadcn CLI using the existing `components.json` configuration.
 - **Lists / tables:** Use `components/data-table/data-table.tsx` with
   `hooks/use-data-table.ts` (TanStack Table + nuqs URL state). Do not build
   one-off HTML tables for content lists.
@@ -60,7 +112,8 @@ approved pattern for the same surface.
 
 ## Rules
 
-- Use `/Users/kenneth/.agents/skills/caveman/SKILL.md` communication rules when responding in this repo.
+- Follow the project-local [caveman skill](.agents/skills/caveman/SKILL.md)
+  when responding in this repo.
 - Keep technical substance exact; keep responses terse.
 - Read relevant guides in `node_modules/next/dist/docs/` before changing Next.js APIs, conventions, or file structure.
 - Heed Next.js deprecation notices. This project uses Next.js `16.3.1`.
