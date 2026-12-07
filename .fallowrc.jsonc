@@ -10,7 +10,13 @@
     "maxCyclomatic": 12,
     "maxCognitive": 10,
     "maxCrap": 100,
-    "ignore": ["**/*.generated.ts", "**/app/*hidden*/**"],
+    // Tablewright is owned vendor copy from the shadcn registry; gate app code, not theirs.
+    "ignore": [
+      "**/*.generated.ts",
+      "**/app/*hidden*/**",
+      "components/tablewright/**",
+      "lib/tablewright/**",
+    ],
     "thresholdOverrides": [
       {
         "files": ["src/legacy/**"],
@@ -25,16 +31,12 @@
         "maxCognitive": 15,
         "reason": "Extended allowance for complex UI rendering pipelines and hooks",
       },
-      {
-        "files": ["components/data-table/**"],
-        "maxCyclomatic": 15,
-        "maxCognitive": 15,
-        "reason": "Data table filters coordinate popover state, calendar modes, and URL sync",
-      },
     ],
   },
   "duplicates": {
     "threshold": 20,
+    // shadcn InputGroup / InputGroupAddon share the same CVA block by design.
+    "ignoredClones": ["dup:6f87acd9:2"],
   },
   "audit": {
     "cacheMaxAgeDays": 0,
