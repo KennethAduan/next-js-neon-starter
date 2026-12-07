@@ -1,22 +1,10 @@
-import { cn } from "@/lib/utils"
+import { cn } from "cn"
 
-function Skeleton({
-  className,
-  variant = "default",
-  ...props
-}: React.ComponentProps<"div"> & {
-  variant?: "default" | "dashed"
-}) {
+function Skeleton({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="skeleton"
-      data-variant={variant}
-      className={cn(
-        "animate-pulse bg-muted",
-        variant === "default" && "rounded-md",
-        variant === "dashed" && "rounded-md border border-dashed",
-        className
-      )}
+      className={cn("animate-pulse rounded-md bg-muted", className)}
       {...props}
     />
   )
