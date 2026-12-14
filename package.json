@@ -66,7 +66,6 @@
     "react-dom": "19.2.8",
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1",
-    "shadcn": "4.18.0",
     "shiki": "^4.6.0",
     "sileo": "0.1.5",
     "tailwindcss": "4.3.3",
@@ -90,6 +89,7 @@
     "prettier": "3.9.6",
     "prisma": "^7.10.1",
     "react-doctor": "0.9.12",
+    "shadcn": "^4.24.1",
     "typescript": "6.0.2"
   }
 }
