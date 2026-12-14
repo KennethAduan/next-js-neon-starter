@@ -33,8 +33,9 @@ rules. An installed CLI alone does not identify the active editor.
   verification.
 - **Claude Sonnet and Claude Haiku implement.** Give Sonnet feature work and
   complex fixes. Give Haiku bounded fixes, tests, and other small tasks.
-- **Codex GPT-6.2 Sol (`gpt-6.2-sol`) reviews.** Review the integrated diff
-  against the acceptance criteria and this file. Report findings by severity
+- **Codex GPT-6.3 Astra reviews** (provider `codex`, model `gpt-6.3-astra`).
+  Do not use Sol for code reviews. Review the integrated diff against the
+  acceptance criteria and this file. Report findings by severity
   with file and line, a concrete failure scenario, and a suggested fix. Keep
   the review read-only.
 
