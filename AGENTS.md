@@ -91,8 +91,10 @@ Follow these defaults unless an existing feature already ships a different
 approved pattern for the same surface.
 
 - **Components.** Apply the `shadcn` skill for frontend work. Reuse shared
-  shadcn/ui components from `components/ui/` first. Add missing primitives
-  through the shadcn CLI using the existing `components.json` configuration.
+  shadcn/ui components from `components/ui/` first. Use the shadcn MCP to
+  search registries and inspect component details and examples before
+  building custom UI. Add missing primitives through the shadcn CLI using
+  the existing `components.json` configuration.
 - **Lists / tables:** Use Tablewright under
   `components/tablewright/data-table/` with
   `useDataTable` / `useDataTableQuery` (TanStack Table + nuqs URL state).
