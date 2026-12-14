@@ -204,10 +204,10 @@ export function ClientsPagination() {
 }
 ```
 
-See `hooks/use-data-table.ts` and
+See `components/tablewright/data-table/use-data-table.ts` and
 `app/(hidden)/test-ui/_components/users-data-table.tsx` for a full
-pagination, sort, and filter example wired through nuqs and read server-side
-by a Server Action.
+pagination, sort, and filter example wired through Tablewright + nuqs and
+read server-side by a Server Action.
 
 ### UI components (shadcn/ui)
 

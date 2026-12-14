@@ -1,0 +1,178 @@
+import type { RowData } from "@tanstack/react-table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { ChevronRight, Inbox, MoveHorizontal, SearchX } from "lucide-react";
+import { useRef, type ReactNode } from "react";
+import { ariaSort, effectiveSortIds, sortPriority } from "./sort-state";
+import { selectedPageRows, selectionText } from "./selection";
+import { useScrollEdges } from "./use-scroll-edges";
+import type { DataTableFilters, DataTableInstance } from "./use-data-table";
+
+interface DataTableProps<TData extends RowData> {
+  table: DataTableInstance<TData>;
+  className?: string;
+  /** Rendered above the table (toolbar slot). */
+  children?: ReactNode;
+  /** A `DataTableActionBar`. Rendered under the table only while a row on the page is selected. */
+  actionBar?: ReactNode;
+  /** `filters` from `useDataTable`. With it, a table that filters hide every row says so and offers "Clear filters". */
+  filters?: DataTableFilters;
+  /** Accessible name of the table's scroll region, which a keyboard user can focus and scroll with the arrow keys. Default "Table". */
+  label?: string;
+}
+
+/** Renders a native `<table>` from a table instance. It does not fetch data. */
+export function DataTable<TData extends RowData>({
+  table,
+  className,
+  children,
+  actionBar,
+  filters,
+  label = "Table",
+}: DataTableProps<TData>) {
+  const { ref, start, end } = useScrollEdges<HTMLDivElement>();
+  const rows = table.getRowModel().rows;
+  const selected = actionBar ? selectedPageRows(table).length : 0;
+  const sortIds = effectiveSortIds(table);
+  const root = useRef<HTMLDivElement>(null);
+  const filtered = !!filters && filters.model.rules.length > 0;
+  // The button leaves with the empty state, so focus goes to the search box (as the toolbar's Reset does), else the first sort button.
+  const clearFilters = () => {
+    filters?.reset();
+    root.current?.querySelector<HTMLElement>(
+      "input[type=search], thead button:not([role=checkbox])",
+    )?.focus();
+  };
+  return (
+    <div
+      ref={root}
+      data-slot="data-table"
+      className={cn("flex flex-col gap-2", className)}
+    >
+      {children}
+      {(start || end) && (
+        // Touch cue only: a keyboard user gets the focusable, named scroll region instead.
+        <p
+          aria-hidden
+          className="flex items-center gap-1.5 text-xs text-muted-foreground sm:hidden"
+        >
+          <MoveHorizontal className="size-3.5" />
+          Swipe for more columns
+        </p>
+      )}
+      <div className="relative rounded-md border">
+        {/* The scroll region itself: named, the only element that scrolls sideways, and a tab stop only while it overflows. */}
+        <div
+          ref={ref}
+          role="region"
+          aria-label={label}
+          tabIndex={start || end ? 0 : undefined}
+          className="overflow-x-auto rounded-md outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/50 [&_[data-slot=table-container]]:overflow-visible"
+        >
+          <Table>
+            <TableHeader>
+              {table.getHeaderGroups().map((group) => (
+                <TableRow key={group.id}>
+                  {group.headers.map((header) => (
+                    <TableHead
+                      key={header.id}
+                      scope="col"
+                      className="h-9 max-sm:h-11 text-muted-foreground aria-[sort=ascending]:text-foreground aria-[sort=descending]:text-foreground"
+                      colSpan={header.colSpan}
+                      aria-sort={
+                        header.isPlaceholder
+                          ? undefined
+                          : ariaSort(header.column, sortIds)
+                      }
+                    >
+                      {header.isPlaceholder ? null : (
+                        <>
+                          <table.FlexRender header={header} />
+                          {sortPriority(header.column, sortIds) && (
+                            <span className="sr-only">
+                              {" "}
+                              {sortPriority(header.column, sortIds)}
+                            </span>
+                          )}
+                        </>
+                      )}
+                    </TableHead>
+                  ))}
+                </TableRow>
+              ))}
+            </TableHeader>
+            <TableBody>
+              {rows.length ? (
+                rows.map((row) => (
+                  <TableRow
+                    key={row.id}
+                    className="data-[state=selected]:bg-primary/5"
+                    data-state={row.getIsSelected() ? "selected" : undefined}
+                  >
+                    {row.getVisibleCells().map((cell) => (
+                      <TableCell key={cell.id} className="py-1.5 max-sm:py-3">
+                        <table.FlexRender cell={cell} />
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell
+                    colSpan={table.getVisibleLeafColumns().length}
+                    className="h-32 text-center"
+                  >
+                    <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                      {filtered ? (
+                        <SearchX aria-hidden className="size-6" />
+                      ) : (
+                        <Inbox aria-hidden className="size-6" />
+                      )}
+                      <p>{filtered ? "No rows match these filters" : "No results."}</p>
+                      {filtered && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="text-foreground"
+                          onClick={clearFilters}
+                        >
+                          Clear filters
+                        </Button>
+                      )}
+                    </div>
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </div>
+        <span
+          aria-hidden
+          className={`pointer-events-none absolute inset-y-0 start-0 w-6 rounded-s-md bg-linear-to-r rtl:bg-linear-to-l from-foreground/15 to-transparent transition-opacity ${start ? "opacity-100" : "opacity-0"}`}
+        />
+        <span
+          aria-hidden
+          className={`pointer-events-none absolute inset-y-0 end-0 flex w-10 items-center justify-end rounded-e-md bg-linear-to-l rtl:bg-linear-to-r from-foreground/15 to-transparent pe-1 transition-opacity ${end ? "opacity-100" : "opacity-0"}`}
+        >
+          <ChevronRight className="size-4 text-muted-foreground rtl:rotate-180" />
+        </span>
+      </div>
+      {actionBar && (
+        // Always mounted, so screen readers announce the text when it changes.
+        <div role="status" className="sr-only">
+          {selected > 0 && selectionText(table, selected)}
+        </div>
+      )}
+      {selected > 0 && actionBar}
+    </div>
+  );
+}

@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { cn } from "cn"
 import {
   DayPicker,
   getDefaultClassNames,
@@ -8,14 +9,8 @@ import {
   type Locale,
 } from "react-day-picker"
 
-import { cn } from "@/lib/utils"
-import { Button } from "@/components/ui/button"
-import { buttonVariants } from "@/components/ui/button-variants"
-import {
-  IconChevronLeft,
-  IconChevronRight,
-  IconChevronDown,
-} from "@tabler/icons-react"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { IconChevronLeft, IconChevronRight, IconChevronDown } from "@tabler/icons-react"
 
 function Calendar({
   className,
@@ -158,10 +153,7 @@ function Calendar({
 
           if (orientation === "right") {
             return (
-              <IconChevronRight
-                className={cn("size-4", className)}
-                {...props}
-              />
+              <IconChevronRight className={cn("size-4", className)} {...props} />
             )
           }
 
@@ -188,7 +180,6 @@ function Calendar({
   )
 }
 
-// fallow-ignore-next-line complexity
 function CalendarDayButton({
   className,
   day,
@@ -198,17 +189,14 @@ function CalendarDayButton({
 }: React.ComponentProps<typeof DayButton> & { locale?: Partial<Locale> }) {
   const defaultClassNames = getDefaultClassNames()
 
-  const focusDayButton = React.useCallback(
-    (node: HTMLButtonElement | null) => {
-      if (modifiers.focused) node?.focus()
-    },
-    [modifiers.focused]
-  )
+  const ref = React.useRef<HTMLButtonElement>(null)
+  React.useEffect(() => {
+    if (modifiers.focused) ref.current?.focus()
+  }, [modifiers.focused])
 
   return (
     <Button
       variant="ghost"
-      ref={focusDayButton}
       size="icon"
       data-day={day.date.toLocaleDateString(locale?.code)}
       data-selected-single={

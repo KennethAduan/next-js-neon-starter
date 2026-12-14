@@ -33,8 +33,9 @@ rules. An installed CLI alone does not identify the active editor.
   verification.
 - **Claude Sonnet and Claude Haiku implement.** Give Sonnet feature work and
   complex fixes. Give Haiku bounded fixes, tests, and other small tasks.
-- **Codex GPT-6.2 Sol (`gpt-6.2-sol`) reviews.** Review the integrated diff
-  against the acceptance criteria and this file. Report findings by severity
+- **Codex GPT-6.3 Astra reviews** (provider `codex`, model `gpt-6.3-astra`).
+  Do not use Sol for code reviews. Review the integrated diff against the
+  acceptance criteria and this file. Report findings by severity
   with file and line, a concrete failure scenario, and a suggested fix. Keep
   the review read-only.
 
@@ -90,25 +91,29 @@ Follow these defaults unless an existing feature already ships a different
 approved pattern for the same surface.
 
 - **Components.** Apply the `shadcn` skill for frontend work. Reuse shared
-  shadcn/ui components from `components/ui/` first. Add missing primitives
-  through the shadcn CLI using the existing `components.json` configuration.
-- **Lists / tables:** Use `components/data-table/data-table.tsx` with
-  `hooks/use-data-table.ts` (TanStack Table + nuqs URL state). Do not build
-  one-off HTML tables for content lists.
+  shadcn/ui components from `components/ui/` first. Use the shadcn MCP to
+  search registries and inspect component details and examples before
+  building custom UI. Add missing primitives through the shadcn CLI using
+  the existing `components.json` configuration.
+- **Lists / tables:** Use Tablewright under
+  `components/tablewright/data-table/` with
+  `useDataTable` / `useDataTableQuery` (TanStack Table + nuqs URL state).
+  Core helpers live in `lib/tablewright/`. Do not build one-off HTML tables
+  for content lists.
 - **Forms:** Use `components/ui/field.tsx` (and shared `components/forms/*`
   field helpers) with TanStack Form (`@tanstack/react-form`) and server
   actions for submit/mutate. Do not introduce alternate form libraries.
 - **Table pagination / server-filtered lists:** Paginate, sort, and filter on
-  the server. Client holds only page state (`page`, `perPage`, sort, filters
-  via `use-data-table` / nuqs) and requests that page with TanStack Query
-  (`@tanstack/react-query`) from versioned API routes under `app/api/`
-  (paths from `ROUTES.API_*` in `constants/app.routes.ts`). Client calls use
-  axios via `lib/api-client.ts` (`apiClient` — `withCredentials: true` for
-  session cookies). Do not use raw `fetch` for those same-origin API routes.
-  Do not load the full list (server component or otherwise) and slice it in
-  the browser. Client-side pagination is only for a small, already-loaded,
-  bounded set that cannot grow (not merchants, products, orders, or similar
-  content lists).
+  the server. Client holds page/sort/filter URL state via Tablewright + nuqs
+  and requests that page with TanStack Query (`@tanstack/react-query`) from
+  versioned API routes under `app/api/` (paths from `ROUTES.API_*` in
+  `constants/app.routes.ts`), or via a Server Action as the queryFn (see
+  `/test-ui/react-query`). Client calls use axios via `lib/api-client.ts`
+  (`apiClient` — `withCredentials: true` for session cookies). Do not use
+  raw `fetch` for those same-origin API routes. Do not load the full list
+  (server component or otherwise) and slice it in the browser. Client-side
+  pagination is only for a small, already-loaded, bounded set that cannot
+  grow (not merchants, products, orders, or similar content lists).
 
 ## Rules
 
