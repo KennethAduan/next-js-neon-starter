@@ -16,3 +16,4 @@ coverage
 *.db-journal
 tsconfig.tsbuildinfo
 graphify-out
+.gradle/
