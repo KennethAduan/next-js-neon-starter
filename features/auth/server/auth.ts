@@ -1,12 +1,14 @@
 import { betterAuth } from "better-auth"
-import { prismaAdapter } from "better-auth/adapters/prisma"
+import { drizzleAdapter } from "better-auth/adapters/drizzle"
 import { nextCookies } from "better-auth/next-js"
-import { prisma } from "@/lib/prisma"
+import { db } from "@/lib/db"
+import * as schema from "@/lib/db/schema"
 import { env } from "@/config/env"
 
 export const auth = betterAuth({
-  database: prismaAdapter(prisma, {
+  database: drizzleAdapter(db, {
     provider: "sqlite",
+    schema,
   }),
   secret: env.BETTER_AUTH_SECRET,
   baseURL: env.BETTER_AUTH_URL,

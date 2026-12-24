@@ -1,6 +1,6 @@
 # Next.js Neon starter
 
-Locked stack: Next.js 16.2.6, Bun, Neon PostgreSQL, Prisma, Better Auth, Cloudflare R2, Zod.
+Locked stack: Next.js 16.2.6, Bun, Neon PostgreSQL, Drizzle ORM, Better Auth, Cloudflare R2, Zod.
 
 See `docs/PROJECT_DOCS.md` and `docs/TECHNOLOGY_STACK.md`.
 
@@ -15,6 +15,11 @@ bun run db:migrate
 bun dev
 ```
 
+Local SQLite only (before `strip-to-starter`): migrations assume a fresh
+`dev.db`. A database created by the earlier Prisma
+version of this starter is not upgraded in place: move it aside, then run
+`bun run db:migrate` and `bun run db:seed`.
+
 ## Scripts
 
 | Script | Purpose |
@@ -23,5 +28,5 @@ bun dev
 | `bun run build` | Production build |
 | `bun run lint` | ESLint |
 | `bun run typecheck` | `tsc --noEmit` |
-| `bun run db:generate` | Prisma client |
-| `bun run db:migrate` | Prisma migrate |
+| `bun run db:generate` | Generate Drizzle migration from `lib/db/schema.ts` |
+| `bun run db:migrate` | Apply Drizzle migrations |

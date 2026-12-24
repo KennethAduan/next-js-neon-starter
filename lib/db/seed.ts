@@ -1,4 +1,6 @@
-import { prisma } from "@/lib/prisma"
+import { count, eq } from "drizzle-orm"
+import { db } from "@/lib/db"
+import { client } from "@/lib/db/schema"
 
 type SeedClient = {
   fullName: string
@@ -85,39 +87,32 @@ const SEED_CLIENTS: SeedClient[] = [
   },
 ]
 
-async function main() {
-  for (const client of SEED_CLIENTS) {
-    const existing = await prisma.client.findFirst({
-      where: { email: client.email },
-      select: { id: true },
-    })
+function main() {
+  for (const seed of SEED_CLIENTS) {
+    const existing = db
+      .select({ id: client.id })
+      .from(client)
+      .where(eq(client.email, seed.email))
+      .get()
     if (existing) continue
 
-    await prisma.client.create({
-      data: {
-        fullName: client.fullName,
-        email: client.email,
-        phone: client.phone,
-        nationality: client.nationality,
-        status: client.status,
-        totalInvested: client.totalInvested,
-        totalActiveInvestments: client.totalActiveInvestments,
-        searchFullName: client.fullName.toLowerCase(),
-        searchEmail: client.email.toLowerCase(),
-        searchPhone: client.phone.toLowerCase(),
-      },
-    })
+    db.insert(client)
+      .values({
+        ...seed,
+        searchFullName: seed.fullName.toLowerCase(),
+        searchEmail: seed.email.toLowerCase(),
+        searchPhone: seed.phone.toLowerCase(),
+      })
+      .run()
   }
 
-  const count = await prisma.client.count()
-  console.log(`Seed complete. ${count} client record(s) in the database.`)
+  const [{ total }] = db.select({ total: count() }).from(client).all()
+  console.log(`Seed complete. ${total} client record(s) in the database.`)
 }
 
-main()
-  .catch((error) => {
-    console.error("Seed failed:", error)
-    process.exitCode = 1
-  })
-  .finally(async () => {
-    await prisma.$disconnect()
-  })
+try {
+  main()
+} catch (error) {
+  console.error("Seed failed:", error)
+  process.exitCode = 1
+}

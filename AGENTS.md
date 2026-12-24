@@ -122,7 +122,7 @@ approved pattern for the same surface.
 - Keep technical substance exact; keep responses terse.
 - Read relevant guides in `node_modules/next/dist/docs/` before changing Next.js APIs, conventions, or file structure.
 - Heed Next.js deprecation notices. This project uses Next.js `16.3.1`.
-- Keep Prisma, Better Auth, and R2 credentials server-side only.
+- Keep database, Better Auth, and R2 credentials server-side only.
 - Do not reintroduce Firebase.
 - Client HTTP to `ROUTES.API_*` / `app/api/**`: use `apiClient` from
   `lib/api-client.ts` (axios). Raw `fetch` is fine only for non-app APIs

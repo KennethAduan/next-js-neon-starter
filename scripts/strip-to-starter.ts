@@ -2,7 +2,7 @@
 /**
  * Strip test UI, docs route, and domain placeholder code from this template.
  * Also switches the database from local SQLite back to Neon PostgreSQL
- * (DATABASE_URL, @prisma/adapter-pg, String[] roles, fresh init migration).
+ * (DATABASE_URL, drizzle-orm/node-postgres, text[] roles, fresh migration history).
  *
  * Usage:
  *   bun scripts/strip-to-starter.ts          # dry-run (default)
@@ -33,13 +33,12 @@ const PATHS_TO_DELETE = [
   "app/api/get-data",
   "dev.db",
   "dev.db-journal",
-  "prisma/dev.db",
-  "prisma/dev.db-journal",
+  "features/users/tests/starts-with.test.ts",
 ]
 
 const PRUNE_ROOTS = ["app", "features"] as const
 
-const MIGRATIONS_DIR = "prisma/migrations"
+const MIGRATIONS_DIR = "drizzle"
 
 const FILE_PATCHES: Record<string, string> = {
   "constants/app.routes.ts": `export const BASE_ROUTE = "/"
@@ -182,114 +181,110 @@ export type ROLES = typeof UserROLES
 export { UserROLES as ROLES_ENUM }
 export { UserSchema, RoleSchema }
 `,
-  "prisma/schema.prisma": `// Prisma schema — Neon PostgreSQL + Better Auth core tables + app models.
+  "lib/db/schema.ts": `// Drizzle schema — Neon PostgreSQL + Better Auth core tables.
 // Run: bun run db:generate && bun run db:migrate
+import { boolean, index, pgTable, text, timestamp } from "drizzle-orm/pg-core"
 
-generator client {
-  provider = "prisma-client"
-  output   = "../generated/prisma"
-}
+const createdAt = () =>
+  timestamp("createdAt", { precision: 3 })
+    .notNull()
+    .defaultNow()
 
-datasource db {
-  provider = "postgresql"
-}
+const updatedAt = () =>
+  timestamp("updatedAt", { precision: 3 })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date())
 
-model User {
-  id            String    @id @default(cuid())
-  name          String
-  email         String    @unique
-  emailVerified Boolean   @default(false)
-  image         String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+export const user = pgTable(
+  "user",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    email: text("email").notNull().unique(),
+    emailVerified: boolean("emailVerified").notNull().default(false),
+    image: text("image"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
 
-  firstName       String   @default("")
-  lastName        String   @default("")
-  phoneNumber     String   @default("")
-  roles           String[] @default([])
-  searchFirstName String   @default("")
-  searchLastName  String   @default("")
-  searchFullName  String   @default("")
-  searchEmail     String   @default("")
+    firstName: text("firstName").notNull().default(""),
+    lastName: text("lastName").notNull().default(""),
+    phoneNumber: text("phoneNumber").notNull().default(""),
+    roles: text("roles").array().notNull().default([]),
+    searchFirstName: text("searchFirstName").notNull().default(""),
+    searchLastName: text("searchLastName").notNull().default(""),
+    searchFullName: text("searchFullName").notNull().default(""),
+    searchEmail: text("searchEmail").notNull().default(""),
+  },
+  (t) => [
+    index("user_searchFullName_idx").on(t.searchFullName),
+    index("user_searchEmail_idx").on(t.searchEmail),
+    index("user_searchFirstName_idx").on(t.searchFirstName),
+    index("user_searchLastName_idx").on(t.searchLastName),
+  ]
+)
 
-  sessions Session[]
-  accounts Account[]
+export const session = pgTable(
+  "session",
+  {
+    id: text("id").primaryKey(),
+    expiresAt: timestamp("expiresAt", { precision: 3 }).notNull(),
+    token: text("token").notNull().unique(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    ipAddress: text("ipAddress"),
+    userAgent: text("userAgent"),
+    userId: text("userId")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade", onUpdate: "cascade" }),
+  },
+  (t) => [index("session_userId_idx").on(t.userId)]
+)
 
-  @@index([searchFullName])
-  @@index([searchEmail])
-  @@index([searchFirstName])
-  @@index([searchLastName])
-  @@map("user")
-}
+export const account = pgTable(
+  "account",
+  {
+    id: text("id").primaryKey(),
+    accountId: text("accountId").notNull(),
+    providerId: text("providerId").notNull(),
+    userId: text("userId")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade", onUpdate: "cascade" }),
+    accessToken: text("accessToken"),
+    refreshToken: text("refreshToken"),
+    idToken: text("idToken"),
+    accessTokenExpiresAt: timestamp("accessTokenExpiresAt", { precision: 3 }),
+    refreshTokenExpiresAt: timestamp("refreshTokenExpiresAt", { precision: 3 }),
+    scope: text("scope"),
+    password: text("password"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("account_userId_idx").on(t.userId)]
+)
 
-model Session {
-  id        String   @id @default(cuid())
-  expiresAt DateTime
-  token     String   @unique
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  ipAddress String?
-  userAgent String?
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId])
-  @@map("session")
-}
-
-model Account {
-  id                    String    @id @default(cuid())
-  accountId             String
-  providerId            String
-  userId                String
-  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  accessToken           String?
-  refreshToken          String?
-  idToken               String?
-  accessTokenExpiresAt  DateTime?
-  refreshTokenExpiresAt DateTime?
-  scope                 String?
-  password              String?
-  createdAt             DateTime  @default(now())
-  updatedAt             DateTime  @updatedAt
-
-  @@index([userId])
-  @@map("account")
-}
-
-model Verification {
-  id         String   @id @default(cuid())
-  identifier String
-  value      String
-  expiresAt  DateTime
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-
-  @@index([identifier])
-  @@map("verification")
-}
+export const verification = pgTable(
+  "verification",
+  {
+    id: text("id").primaryKey(),
+    identifier: text("identifier").notNull(),
+    value: text("value").notNull(),
+    expiresAt: timestamp("expiresAt", { precision: 3 }).notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("verification_identifier_idx").on(t.identifier)]
+)
 `,
-  "prisma/seed.ts": `import { prisma } from "@/lib/prisma"
-
-async function main() {
-  console.log("Seed complete. No seed data configured.")
-}
-
-main()
-  .catch((error) => {
-    console.error("Seed failed:", error)
-    process.exitCode = 1
-  })
-  .finally(async () => {
-    await prisma.$disconnect()
-  })
+  "lib/db/seed.ts": `console.log("Seed complete. No seed data configured.")
 `,
-  "lib/prisma.ts": `import { PrismaClient } from "@/generated/prisma/client"
-import { PrismaPg } from "@prisma/adapter-pg"
+  "lib/db/index.ts": `import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres"
+import { Pool } from "pg"
+import * as schema from "./schema"
 
-const globalForPrisma = globalThis as unknown as {
-  prisma: PrismaClient | undefined
-}
+type Db = NodePgDatabase<typeof schema>
+
+const globalForDb = globalThis as unknown as { db: Db | undefined }
 
 function getConnectionString(connectionString: string): string {
   const databaseUrl = new URL(connectionString)
@@ -303,46 +298,71 @@ function getConnectionString(connectionString: string): string {
   return databaseUrl.toString()
 }
 
-function createPrismaClient() {
-  const connectionString = process.env.DATABASE_URL;
+function createDb(): Db {
+  const connectionString = process.env.DATABASE_URL
   if (!connectionString) {
-    throw new Error("DATABASE_URL is not set");
+    throw new Error("DATABASE_URL is not set")
   }
 
-  // Let Prisma own a pool from its bundled pg copy. Passing a Pool created by
-  // another pg copy makes the adapter treat the Pool instance as configuration.
-  const adapter = new PrismaPg({
+  const pool = new Pool({
     connectionString: getConnectionString(connectionString),
     max: 10,
     connectionTimeoutMillis: 10_000,
     idleTimeoutMillis: 30_000,
   })
 
-  return new PrismaClient({ adapter })
+  return drizzle(pool, { schema })
 }
 
-export const prisma = globalForPrisma.prisma ?? createPrismaClient()
+export const db = globalForDb.db ?? createDb()
 
 if (process.env.NODE_ENV !== "production") {
-  globalForPrisma.prisma = prisma
+  globalForDb.db = db
 }
 `,
-  "prisma.config.ts": `// This file was generated by Prisma, and assumes you have installed the following:
-// npm install --save-dev prisma dotenv
-import "dotenv/config";
-import { defineConfig } from "prisma/config";
+  "drizzle.config.ts": `import "dotenv/config"
+import { defineConfig } from "drizzle-kit"
 
 export default defineConfig({
-  schema: "prisma/schema.prisma",
-  migrations: {
-    path: "prisma/migrations",
-  },
-  datasource: {
-    url: process.env["DATABASE_URL"],
-  },
-});
+  dialect: "postgresql",
+  schema: "./lib/db/schema.ts",
+  out: "./drizzle",
+  dbCredentials: { url: process.env.DATABASE_URL ?? "" },
+})
 `,
-  "features/users/server/user-roles.ts": `import type { Prisma } from "@/generated/prisma/client"
+  "lib/search/starts-with.ts": `import { sql, type AnyColumn, type SQL } from "drizzle-orm"
+
+/** Case-insensitive prefix match (ILIKE 'x%') with %, _ and backslash in the term treated literally. */
+export function startsWith(column: AnyColumn, prefix: string): SQL {
+  const escaped = prefix.replace(/[\\\\%_]/g, "\\\\$&")
+  return sql\`\${column} ILIKE \${\`\${escaped}%\`} ESCAPE '\\\\'\`
+}
+`,
+  "features/users/tests/user-roles.test.ts": `import { describe, expect, test } from "bun:test"
+import { PgDialect } from "drizzle-orm/pg-core"
+import {
+  parseRoles,
+  rolesFilter,
+  serializeRoles,
+} from "@/features/users/server/user-roles"
+
+describe("serializeRoles / parseRoles", () => {
+  test("roles pass through as a native text[]", () => {
+    expect(serializeRoles(["admin", "staff"])).toEqual(["admin", "staff"])
+    expect(parseRoles(["admin", "staff"])).toEqual(["admin", "staff"])
+  })
+})
+
+describe("rolesFilter", () => {
+  test("matches the role with array containment", () => {
+    const query = new PgDialect().sqlToQuery(rolesFilter("admin"))
+    expect(query.sql).toBe('"user"."roles" @> $1')
+    expect(query.params).toEqual(['{"admin"}'])
+  })
+})
+`,
+  "features/users/server/user-roles.ts": `import { arrayContains, type SQL } from "drizzle-orm"
+import { user } from "@/lib/db/schema"
 
 /** PostgreSQL stores roles as a native text[] column. */
 export type UserRolesColumn = string[]
@@ -355,8 +375,8 @@ export function parseRoles(roles: UserRolesColumn): string[] {
   return roles
 }
 
-export function rolesFilter(role: string): Prisma.UserWhereInput {
-  return { roles: { has: role } }
+export function rolesFilter(role: string): SQL {
+  return arrayContains(user.roles, [role])
 }
 `,
   "app/(protected)/page.tsx": `export default function DashboardPage() {
@@ -377,7 +397,7 @@ type Replacement = { from: string; to: string }
 /** Targeted edits for files that only differ by a line or two between SQLite and Neon. */
 const FILE_REPLACEMENTS: Record<string, Replacement[]> = {
   "features/auth/server/auth.ts": [
-    { from: 'provider: "sqlite"', to: 'provider: "postgresql"' },
+    { from: 'provider: "sqlite"', to: 'provider: "pg"' },
   ],
   "config/env.ts": [
     {
@@ -385,19 +405,13 @@ const FILE_REPLACEMENTS: Record<string, Replacement[]> = {
       to: "DATABASE_URL: z.string().min(1),",
     },
   ],
-  "features/users/search-users.ts": [
-    {
-      from: "{ startsWith: start }",
-      to: '{ startsWith: start, mode: "insensitive" }',
-    },
-  ],
   ".env.example": [
     {
-      from: `# Database: local SQLite (prisma/dev.db), DATABASE_URL is unused until
+      from: `# Database: local SQLite (dev.db), DATABASE_URL is unused until
 # \`bun run strip-to-starter --apply\` switches back to Neon PostgreSQL.
 # Neon: use the pooled URL for normal application requests.
 # DATABASE_URL="postgresql://USER:PASSWORD@HOST/DB?sslmode=verify-full"`,
-      to: `# Neon / Prisma
+      to: `# Neon / Drizzle
 # Use Neon's pooled URL for normal application requests.
 DATABASE_URL="postgresql://USER:PASSWORD@HOST/DB?sslmode=verify-full"`,
     },
@@ -408,19 +422,21 @@ const PACKAGE_DEPS_TO_REMOVE = [
   "react-markdown",
   "remark-gfm",
   "shiki",
-  "@prisma/adapter-better-sqlite3",
+  "better-sqlite3",
+  "@types/better-sqlite3",
 ] as const
 
 const PACKAGE_DEPS_TO_ADD: Record<string, string> = {
-  "@prisma/adapter-pg": "^7.10.1",
+  pg: "^8.23.1",
 }
 
 const PACKAGE_DEV_DEPS_TO_ADD: Record<string, string> = {
   "@types/pg": "^8.23.1",
+  dotenv: "^17.4.2",
 }
 
 const PACKAGE_SCRIPTS_TO_SET: Record<string, string> = {
-  "db:seed": "bun prisma/seed.ts",
+  "db:seed": "tsx lib/db/seed.ts",
 }
 
 function rel(filePath: string): string {
@@ -529,32 +545,24 @@ async function patchPackageJson(): Promise<void> {
   let changed = false
 
   for (const dependency of PACKAGE_DEPS_TO_REMOVE) {
-    if (packageJson.dependencies?.[dependency]) {
-      delete packageJson.dependencies[dependency]
-      changed = true
-      console.log(`  removed dependency: ${dependency}`)
+    for (const group of [packageJson.dependencies, packageJson.devDependencies]) {
+      if (group?.[dependency]) {
+        delete group[dependency]
+        changed = true
+        console.log(`  removed dependency: ${dependency}`)
+      }
     }
   }
 
-  for (const [dependency, version] of Object.entries(PACKAGE_DEPS_TO_ADD)) {
-    if (packageJson.dependencies?.[dependency] !== version) {
-      packageJson.dependencies = {
-        ...packageJson.dependencies,
-        [dependency]: version,
-      }
+  for (const [group, additions] of [
+    ["dependencies", PACKAGE_DEPS_TO_ADD],
+    ["devDependencies", PACKAGE_DEV_DEPS_TO_ADD],
+  ] as const) {
+    const merged = { ...packageJson[group], ...additions }
+    if (JSON.stringify(merged) !== JSON.stringify(packageJson[group])) {
+      packageJson[group] = merged
       changed = true
-      console.log(`  added dependency: ${dependency}@${version}`)
-    }
-  }
-
-  for (const [dependency, version] of Object.entries(PACKAGE_DEV_DEPS_TO_ADD)) {
-    if (packageJson.devDependencies?.[dependency] !== version) {
-      packageJson.devDependencies = {
-        ...packageJson.devDependencies,
-        [dependency]: version,
-      }
-      changed = true
-      console.log(`  added devDependency: ${dependency}@${version}`)
+      console.log(`  added ${group}: ${Object.keys(additions).join(", ")}`)
     }
   }
 
@@ -597,15 +605,7 @@ function sortKeys(record?: Record<string, string>): Record<string, string> | und
 /** SQLite migrations do not run on PostgreSQL, so start a fresh history. */
 async function resetMigrations(): Promise<void> {
   await rm(path.join(ROOT, MIGRATIONS_DIR), { recursive: true, force: true })
-  await mkdir(path.join(ROOT, MIGRATIONS_DIR), { recursive: true })
-  await writeFile(
-    path.join(ROOT, MIGRATIONS_DIR, "migration_lock.toml"),
-    `# Prisma Migrate lockfile
-provider = "postgresql"
-`,
-    "utf8"
-  )
-  console.log(`  reset: ${MIGRATIONS_DIR} (postgresql lock, no migrations)`)
+  console.log(`  reset: ${MIGRATIONS_DIR} (db:generate recreates it for PostgreSQL)`)
 }
 
 async function readReplacementTarget(
@@ -674,9 +674,9 @@ function printPlan(emptyDirs: string[]): void {
   for (const filePath of Object.keys(FILE_REPLACEMENTS)) {
     console.log(`  - ${filePath} (targeted edit)`)
   }
-  console.log(`  - ${MIGRATIONS_DIR} (reset to a fresh PostgreSQL history)`)
+  console.log(`  - ${MIGRATIONS_DIR} (removed; db:generate recreates it for PostgreSQL)`)
   console.log("  - app/globals.css (remove typeset import)")
-  console.log("  - package.json (docs-only deps out, SQLite adapter swapped for adapter-pg)")
+  console.log("  - package.json (docs-only deps out, better-sqlite3 swapped for pg)")
   console.log("")
   console.log("Keeps:")
   console.log("  - auth, register-admin, account, security")
@@ -691,7 +691,7 @@ function printPlan(emptyDirs: string[]): void {
     console.log("  bun install")
     console.log("  set DATABASE_URL to your Neon connection string in .env")
     console.log("  bun run db:generate")
-    console.log("  bun run db:migrate   (name the migration \"init\")")
+    console.log("  bun run db:migrate")
     console.log("  bun run typecheck")
   }
 }
@@ -724,7 +724,7 @@ async function apply(): Promise<void> {
   console.log("  bun install")
   console.log("  set DATABASE_URL to your Neon connection string in .env")
   console.log("  bun run db:generate")
-  console.log("  bun run db:migrate   (name the migration \"init\")")
+  console.log("  bun run db:migrate")
   console.log("  bun run typecheck")
 }
 

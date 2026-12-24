@@ -15,13 +15,12 @@
     "fallow": "fallow --fail-on-issues --summary",
     "fallow:report": "fallow",
     "graphify": "graphify update",
-    "db:generate": "prisma generate",
-    "db:migrate": "prisma migrate dev",
-    "db:push": "prisma db push",
-    "db:studio": "prisma studio",
-    "db:seed": "bunx tsx prisma/seed.ts",
-    "strip-to-starter": "bun scripts/strip-to-starter.ts",
-    "postinstall": "prisma generate"
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:push": "drizzle-kit push",
+    "db:studio": "drizzle-kit studio",
+    "db:seed": "tsx lib/db/seed.ts",
+    "strip-to-starter": "bun scripts/strip-to-starter.ts"
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx}": [
@@ -41,8 +40,6 @@
     "@base-ui/react": "1.7.0",
     "@noble/ciphers": "^2.4.0",
     "@noble/hashes": "^2.4.0",
-    "@prisma/adapter-better-sqlite3": "^7.10.1",
-    "@prisma/client": "^7.10.1",
     "@t3-oss/env-nextjs": "0.13.11",
     "@tabler/icons-react": "3.46.0",
     "@tanstack/react-form": "1.33.5",
@@ -50,9 +47,11 @@
     "@tanstack/react-table": "9.3.1",
     "axios": "^1.21.1",
     "better-auth": "^1.7.28",
+    "better-sqlite3": "^13.2.0",
     "class-variance-authority": "0.7.1",
     "cmdk": "1.1.1",
     "cn": "^0.3.3",
+    "drizzle-orm": "^0.45.4",
     "jotai": "2.20.2",
     "lucide-react": "1.87.0",
     "nanoid": "^6.0.2",
@@ -75,10 +74,12 @@
   "devDependencies": {
     "@shadcn/lint": "^0.1.5",
     "@tailwindcss/postcss": "4.3.3",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/bun": "^1.5.0",
     "@types/node": "26.2.0",
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.4",
-    "dotenv": "^17.4.2",
+    "drizzle-kit": "^0.31.11",
     "eslint": "9.39.5",
     "eslint-config-next": "16.3.1",
     "fallow": "3.16.0",
@@ -87,9 +88,9 @@
     "postcss": "^8.5.33",
     "postcss-load-config": "6.0.1",
     "prettier": "3.9.6",
-    "prisma": "^7.10.1",
     "react-doctor": "0.9.12",
     "shadcn": "^4.24.1",
+    "tsx": "^4.23.16",
     "typescript": "6.0.2"
   }
 }

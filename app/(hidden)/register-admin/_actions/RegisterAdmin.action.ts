@@ -1,7 +1,9 @@
 "use server"
 
 import { actionClient } from "@/lib/safe.action"
-import { prisma } from "@/lib/prisma"
+import { eq } from "drizzle-orm"
+import { db } from "@/lib/db"
+import { user as userTable } from "@/lib/db/schema"
 import { isNull } from "@/lib/utils"
 import { z } from "zod"
 import { env } from "@/config/env"
@@ -26,13 +28,12 @@ export const RegsiterAdminAction = actionClient
       photoURL: true,
       phoneNumber: true,
       ...UserClientWritableOmit,
+    }).extend({
+      passcode: z.string().min(1),
+      password: z
+        .string()
+        .min(8, { message: "Password must be at least 8 characters long" }),
     })
-      .extend({
-        passcode: z.string().min(1),
-        password: z
-          .string()
-          .min(8, { message: "Password must be at least 8 characters long" }),
-      })
   )
   .action(async ({ parsedInput }) => {
     try {
@@ -69,17 +70,22 @@ export const RegsiterAdminAction = actionClient
         }
       }
 
-      const admin = await prisma.user.update({
-        where: { id: signedUp.user.id },
-        data: {
+      const [admin] = await db
+        .update(userTable)
+        .set({
           firstName,
           lastName,
           phoneNumber: "",
           roles: serializeRoles(roles),
           emailVerified: true,
           ...search,
-        },
-      })
+        })
+        .where(eq(userTable.id, signedUp.user.id))
+        .returning()
+
+      if (!admin) {
+        return { success: false, message: "Admin user not found" }
+      }
 
       const adminUser = await mapUserToClient(admin)
 

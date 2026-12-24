@@ -23,7 +23,7 @@ export default async function ClientStatePatternPage() {
   return (
     <div>
       <PatternHeader
-        avoidWhen={["Prisma, secrets, or direct authorization decisions"]}
+        avoidWhen={["Drizzle, secrets, or direct authorization decisions"]}
         badge="use client + Jotai"
         description="Event handlers and browser state make this a Client Component, so it ships to the browser. Jotai atoms share temporary UI state, like this counter, across client components without touching the database."
         icon={<IconBrandReact className="size-5" />}

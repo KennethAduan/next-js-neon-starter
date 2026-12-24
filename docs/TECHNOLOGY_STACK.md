@@ -16,7 +16,7 @@ duplicate this operational detail.
 - Runtime and package manager: Bun
 - Hosting: Vercel
 - Database: Neon PostgreSQL
-- ORM and migrations: Prisma
+- ORM and migrations: Drizzle ORM + drizzle-kit
 - Authentication: Better Auth
 - Object storage: Cloudflare R2
 - Validation: Zod
@@ -55,7 +55,7 @@ application runtime and conventions around it.
 | Use this | When it fits | Do not use it for |
 | --- | --- | --- |
 | Server Component | Reading data and rendering a page | Click handlers, `useState`, or browser APIs |
-| Client Component | Forms, events, local state, browser APIs | Prisma, secrets, or direct authorization decisions |
+| Client Component | Forms, events, local state, browser APIs | Database access, secrets, or direct authorization decisions |
 | Server Action | A mutation started by this app's UI | Webhooks, mobile clients, or public HTTP contracts |
 | Route Handler | Webhooks, third parties, mobile, or a public API | Internal form mutations by default |
 | Jotai atom | Shared temporary browser UI state | Database records or server cache |
@@ -68,14 +68,16 @@ serializable data to an interactive child.
 
 ```tsx
 // features/clients/pages/ClientsPage.tsx
-import { prisma } from "@/lib/prisma"
+import { asc } from "drizzle-orm"
+import { db } from "@/lib/db"
+import { client } from "@/lib/db/schema"
 import { ClientTable } from "@/features/clients/components/ClientTable"
 
 export async function ClientsPage() {
-  const clients = await prisma.client.findMany({
-    select: { id: true, fullName: true, email: true },
-    orderBy: { fullName: "asc" },
-  })
+  const clients = await db
+    .select({ id: client.id, fullName: client.fullName, email: client.email })
+    .from(client)
+    .orderBy(asc(client.fullName))
 
   return <ClientTable clients={clients} />
 }
@@ -121,7 +123,8 @@ Both run on the server. The caller decides the choice.
 "use server"
 
 import { authActionClient } from "@/lib/safe.action"
-import { prisma } from "@/lib/prisma"
+import { db } from "@/lib/db"
+import { client } from "@/lib/db/schema"
 import { z } from "zod"
 
 const CreateClientSchema = z.object({
@@ -131,8 +134,8 @@ const CreateClientSchema = z.object({
 export const createClientAction = authActionClient
   .inputSchema(CreateClientSchema)
   .action(async ({ parsedInput }) => {
-    const client = await prisma.client.create({ data: parsedInput })
-    return { id: client.id }
+    const [created] = await db.insert(client).values(parsedInput).returning()
+    return { id: created.id }
   })
 ```
 
@@ -158,7 +161,7 @@ export async function POST(request: Request) {
 
 Jotai is for UI state that more than one Client Component needs, such as a
 dialog, temporary filter, or draft workflow. It is not the source of truth for
-Prisma data.
+database data.
 
 ```ts
 // features/clients/atom/client-filter.atom.ts
@@ -242,15 +245,15 @@ primitives for one feature's need) inside that feature's
 `components/` folder, not in `components/ui/`. `components/ui/` stays
 generic and reusable across features.
 
-### Prisma compared with raw SQL
+### Drizzle compared with raw SQL
 
-| Prisma | Raw SQL |
+| Drizzle | Raw SQL |
 | --- | --- |
-| Typed queries generated from `prisma/schema.prisma` | Direct SQL string or query builder |
-| Default for application reads and writes in this template | Use only when Prisma cannot express a measured need |
-| Migrations and schema history stay together | Still review query plans and migrations |
+| Typed queries inferred from `lib/db/schema.ts` | Direct SQL string |
+| Default for application reads and writes in this template | Use only when Drizzle cannot express a measured need (`sql` template is the escape hatch) |
+| Migrations and schema history stay together in `drizzle/` | Still review query plans and migrations |
 
-Use Prisma for normal feature work. Add an index only after identifying a real
+Use Drizzle for normal feature work. Add an index only after identifying a real
 query path and reviewing its query plan.
 
 ### Runnable examples in this repository
@@ -259,7 +262,7 @@ Open [/test-ui](/test-ui) during KT. Each pattern below has its own page: a
 live demo paired with the real, current source code read straight off disk.
 
 - [/test-ui/server-components](/test-ui/server-components): Server Component
-  reading Prisma directly
+  reading Drizzle directly
 - [/test-ui/server-actions](/test-ui/server-actions): `"use server"` action in
   `app/(hidden)/test-ui/_actions/stack-playground.action.ts`
 - [/test-ui/route-handlers](/test-ui/route-handlers): Route Handler in
@@ -298,7 +301,7 @@ features/
 - Add shared infrastructure outside a feature only when it is genuinely
   cross-cutting. Do not create a generic abstraction before an actual reuse
   need exists.
-- Server components, route handlers, server actions, Prisma, Better Auth, and
+- Server components, route handlers, server actions, Drizzle, Better Auth, and
   R2 credentials remain server-side. Client code gets only intentionally public
   `NEXT_PUBLIC_*` values.
 
@@ -306,7 +309,7 @@ features/
 
 Use this as junior-developer reference when adding product behavior. Example
 creates a `Client` record. Copy shape, then rename feature, schema, permission,
-and Prisma model for product need.
+and Drizzle table for product need.
 
 Runnable companion: `/test-ui` has safe internal examples for `"use server"`,
 Route Handlers, `"use client"` and Jotai, Server Components, React Query,
@@ -324,7 +327,7 @@ features/clients/
 ```
 
 Do not put feature queries or actions in `app/` or a generic `lib/` folder.
-`lib/` is only for cross-feature infrastructure such as `lib/prisma.ts` and
+`lib/` is only for cross-feature infrastructure such as `lib/db/index.ts` and
 `lib/safe.action.ts`.
 
 ### 2. Validate, authorize, then mutate on server
@@ -335,7 +338,8 @@ Do not put feature queries or actions in `app/` or a generic `lib/` folder.
 "use server"
 
 import { authActionClient } from "@/lib/safe.action"
-import { prisma } from "@/lib/prisma"
+import { db } from "@/lib/db"
+import { client } from "@/lib/db/schema"
 import { z } from "zod"
 
 const CreateClientSchema = z.object({
@@ -350,22 +354,23 @@ export const createClientAction = authActionClient
   .action(async ({ parsedInput }) => {
     // authActionClient already requires a valid Better Auth session.
     // Add role, organization, or ownership checks here before this mutation.
-    const client = await prisma.client.create({
-      data: {
+    const [created] = await db
+      .insert(client)
+      .values({
         fullName: parsedInput.fullName,
         email: parsedInput.email,
         phone: parsedInput.phone,
         searchFullName: parsedInput.fullName.toLowerCase(),
         searchEmail: parsedInput.email?.toLowerCase(),
         searchPhone: parsedInput.phone?.toLowerCase(),
-      },
-    })
+      })
+      .returning()
 
-    return { success: true as const, clientId: client.id }
+    return { success: true as const, clientId: created.id }
   })
 ```
 
-`"use server"` keeps Prisma and Better Auth session checks server-side.
+`"use server"` keeps database access and Better Auth session checks server-side.
 `authActionClient` gets session through action `ctx`; do not accept a user id
 from browser input as authorization proof. Add `ctx` to action callback for
 ownership or organization checks when model needs them.
@@ -427,7 +432,7 @@ await updateAccountProfileAction({
 
 `uploadFile` asks authenticated server action for short-lived, user-scoped R2
 upload URL, then browser `PUT`s file directly to R2. Persist returned
-`objectKey` in Prisma. Never persist `uploadUrl`, signed download URL, or R2
+`objectKey` in the database. Never persist `uploadUrl`, signed download URL, or R2
 credentials. Current helper owns R2 folder/key generation; second argument is a
 legacy compatibility placeholder and does not control destination.
 
@@ -436,11 +441,11 @@ legacy compatibility placeholder and does not control destination.
 1. Create feature folder and feature documentation.
 2. Define Zod input schema beside feature.
 3. Use `authActionClient` for protected actions; add resource permission check.
-4. Read/write through Prisma in action or feature `server/` code.
+4. Read/write through Drizzle in action or feature `server/` code.
 5. Return minimal plain data. Never return secrets, passwords, signed URLs, or
    internal authorization data.
 6. For files: upload through R2 intent, store key, authorize every download.
-7. Add schema migration when Prisma model changes: `bun run db:generate`, then
+7. Add schema migration when the Drizzle schema changes: `bun run db:generate`, then
    `bun run db:migrate` against non-production database first.
 8. Run required checks before merge: `bun run lint`, `bun run typecheck`,
    `bun run doctor`, and `bun run fallow`.
@@ -464,7 +469,7 @@ Create `.env.local` from `.env.example`. Never commit either real credentials or
 provider connection strings.
 
 ```dotenv
-# Neon / Prisma
+# Neon / Drizzle
 # Use Neon's pooled URL for normal application requests.
 DATABASE_URL="postgresql://USER:PASSWORD@HOST/DB?sslmode=verify-full"
 
@@ -490,10 +495,10 @@ R2_ENDPOINT="https://<account-id>.r2.cloudflarestorage.com"
   Production. Preview must never point at production data unless that is an
   explicit, reviewed decision.
 
-## Database and Prisma
+## Database and Drizzle
 
 - Neon PostgreSQL is the system of record for relational application data.
-- Define schema, relations, constraints, and migrations in Prisma. Apply
+- Define schema, relations, constraints, and migrations in Drizzle (`lib/db/schema.ts`, `drizzle/`). Apply
   production migrations through the repository's reviewed deployment workflow;
   never run ad-hoc schema changes against production.
 - Use a pooled Neon connection for request-heavy Vercel runtime paths to avoid
@@ -620,7 +625,7 @@ Track usage from day one. Alert before limits, cap upload sizes, cache public
 - Environment variables are documented without values and configured per
   environment.
 - Zod validation and server-side authorization protect every new mutation.
-- Prisma migration is reviewed and tested outside production.
+- Drizzle migration is reviewed and tested outside production.
 - R2 access is key-scoped, short-lived where private, and never exposes server
   credentials.
 - `bun run lint`, `bun run typecheck`, and `bun run build` pass, plus relevant

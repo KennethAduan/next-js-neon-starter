@@ -24,7 +24,7 @@ const PATTERNS = [
     icon: IconDatabase,
     title: "Server Component",
     badge: "default",
-    description: "Read data with Prisma and render a page. No client fetch, no loading state.",
+    description: "Read data with Drizzle and render a page. No client fetch, no loading state.",
   },
   {
     href: "/test-ui/server-actions",

@@ -21,7 +21,7 @@ export default async function ServerActionPatternPage() {
       <PatternHeader
         avoidWhen={["Webhooks, mobile clients, or public HTTP contracts"]}
         badge="use server"
-        description="A mutation started by this app's own UI. Runs on the server, so Prisma and Better Auth session checks stay server-side. Called through next-safe-action's useAction hook."
+        description="A mutation started by this app's own UI. Runs on the server, so Drizzle and Better Auth session checks stay server-side. Called through next-safe-action's useAction hook."
         icon={<IconServer className="size-5" />}
         title="Server Action"
         useWhen={["Authenticated form or button mutation from this app's React UI"]}
