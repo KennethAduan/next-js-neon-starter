@@ -14,7 +14,12 @@ type ProxySession = Awaited<ReturnType<typeof verifyProxySession>>
 function clearSessionCookie(response: NextResponse): NextResponse {
   // Better Auth manages cookie names; delete common session cookie keys.
   response.cookies.delete("better-auth.session_token")
-  response.cookies.delete("__Secure-better-auth.session_token")
+  // Browsers ignore a __Secure- cookie deletion that is not itself Secure.
+  response.cookies.delete({
+    name: "__Secure-better-auth.session_token",
+    path: "/",
+    secure: true,
+  })
   return response
 }
 

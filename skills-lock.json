@@ -28,20 +28,6 @@
       "source": "DietrichGebert/ponytail",
       "sourceType": "github"
     },
-    "prisma-cli": {
-      "commit": "76973cd0a86111a590b20fa3a2f7549b2eba0988",
-      "computedHash": "410b5b91579a3a5c7588089c2ab6b0d92b85afe925cf0f3dff21ff527d815adf",
-      "skillPath": "prisma-cli/SKILL.md",
-      "source": "prisma/skills",
-      "sourceType": "github"
-    },
-    "prisma-client-api": {
-      "commit": "76973cd0a86111a590b20fa3a2f7549b2eba0988",
-      "computedHash": "74f1588304b61af83b53ab51f6cf3b53b1661fdbdc5f38e7e2c6d0fc354c6e61",
-      "skillPath": "prisma-client-api/SKILL.md",
-      "source": "prisma/skills",
-      "sourceType": "github"
-    },
     "security-audit": {
       "commit": "ff8913ca900023b4b50b7d0db54fb9c321d7d29f",
       "computedHash": "df23e2827245d1e3128c698319ab88fbda0837053ba5d91ef08df8e4bb3211f7",
