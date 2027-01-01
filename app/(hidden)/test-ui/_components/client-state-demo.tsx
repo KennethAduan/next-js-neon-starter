@@ -37,7 +37,7 @@ export function ClientStateDemo() {
       </div>
       <Separator />
       <p className="text-sm text-muted-foreground">
-        Keep server data in Prisma, Server Components, Server Actions, or a request cache.
+        Keep server data in Drizzle, Server Components, Server Actions, or a request cache.
         Use Jotai for shared client UI state like dialogs, filters, and temporary workflow
         state.
       </p>

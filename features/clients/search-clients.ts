@@ -5,9 +5,11 @@ import { type Client } from "@/features/clients/schema/clients.schema"
 import { mergeById } from "@/lib/search/merge-by-id"
 import { prefixBounds } from "@/lib/search/prefix-bounds"
 import { throwSearchActionError } from "@/lib/search/throw-search-action-error"
-import { prisma } from "@/lib/prisma"
+import { startsWith } from "@/lib/search/starts-with"
+import { db } from "@/lib/db"
+import { client, type ClientRow } from "@/lib/db/schema"
+import { and, asc, eq } from "drizzle-orm"
 import { z } from "zod"
-import { Prisma } from "@/generated/prisma/client"
 
 const SEARCH_FIELDS = ["searchFullName", "searchEmail", "searchPhone"] as const
 
@@ -19,39 +21,23 @@ const SearchClientsInputSchema = z.object({
 
 export type SearchClientsInput = z.infer<typeof SearchClientsInputSchema>
 
-function mapClient(client: {
-  id: string
-  fullName: string
-  email: string | null
-  phone: string | null
-  address: string | null
-  nationality: string | null
-  totalInvested: number
-  totalActiveInvestments: number
-  status: "active" | "inactive" | "blacklisted"
-  searchFullName: string
-  searchEmail: string | null
-  searchPhone: string | null
-  notes: string | null
-  createdAt: Date
-  updatedAt: Date
-}): Client {
+function mapClient(row: ClientRow): Client {
   return {
-    id: client.id,
-    fullName: client.fullName,
-    email: client.email ?? undefined,
-    phone: client.phone ?? undefined,
-    address: client.address ?? undefined,
-    nationality: client.nationality ?? undefined,
-    totalInvested: client.totalInvested,
-    totalActiveInvestments: client.totalActiveInvestments,
-    status: client.status,
-    searchFullName: client.searchFullName,
-    searchEmail: client.searchEmail ?? undefined,
-    searchPhone: client.searchPhone ?? undefined,
-    notes: client.notes ?? undefined,
-    createdAt: client.createdAt,
-    updatedAt: client.updatedAt,
+    id: row.id,
+    fullName: row.fullName,
+    email: row.email ?? undefined,
+    phone: row.phone ?? undefined,
+    address: row.address ?? undefined,
+    nationality: row.nationality ?? undefined,
+    totalInvested: row.totalInvested,
+    totalActiveInvestments: row.totalActiveInvestments,
+    status: row.status,
+    searchFullName: row.searchFullName,
+    searchEmail: row.searchEmail ?? undefined,
+    searchPhone: row.searchPhone ?? undefined,
+    notes: row.notes ?? undefined,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
   }
 }
 
@@ -61,16 +47,17 @@ async function queryClientsByPrefixField(
   limit: number,
   status?: SearchClientsInput["status"]
 ) {
-  const where: Prisma.ClientWhereInput = {
-    [field]: { startsWith: start },
-    ...(status ? { status } : {}),
-  }
-
-  const clients = await prisma.client.findMany({
-    where,
-    take: limit,
-    orderBy: { [field]: "asc" },
-  })
+  const clients = await db
+    .select()
+    .from(client)
+    .where(
+      and(
+        startsWith(client[field], start),
+        status ? eq(client.status, status) : undefined
+      )
+    )
+    .orderBy(asc(client[field]))
+    .limit(limit)
 
   return clients.map(mapClient)
 }

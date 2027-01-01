@@ -2,7 +2,7 @@
 
 ## Overview
 
-Better Auth email/password with Prisma (Neon) session storage. Proxy does optimistic cookie presence check. Protected layout and `authActionClient` do authoritative session validation.
+Better Auth email/password with Drizzle session storage (local SQLite; Neon after `strip-to-starter`). Proxy does optimistic cookie presence check. Protected layout and `authActionClient` do authoritative session validation.
 
 ## File Structure
 
@@ -32,7 +32,7 @@ app/api/auth/[...all]/route.ts  # Better Auth handler
 
 1. `useLoginForm` submits email/password to `LoginAction`.
 2. `LoginAction` calls `auth.api.signInEmail` (sets cookies via `nextCookies`).
-3. Loads user profile from Prisma and returns to client atom.
+3. Loads user profile from Drizzle and returns to client atom.
 
 ### Logout
 

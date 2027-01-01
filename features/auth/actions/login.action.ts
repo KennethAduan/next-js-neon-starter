@@ -5,7 +5,9 @@ import { z } from "zod"
 import { headers } from "next/headers"
 import { auth } from "@/features/auth/server/auth"
 import { deleteServerSession } from "@/features/auth/server/session.server"
-import { prisma } from "@/lib/prisma"
+import { eq } from "drizzle-orm"
+import { db } from "@/lib/db"
+import { user as userTable } from "@/lib/db/schema"
 import { mapUserToClient } from "@/features/users/server/map-user"
 import { getAuthErrorMessage } from "@/features/auth/utils/get-auth-error-message"
 
@@ -29,8 +31,8 @@ export const LoginAction = actionClient
         return { success: false, message: "Invalid email or password" }
       }
 
-      const user = await prisma.user.findUnique({
-        where: { id: result.user.id },
+      const user = await db.query.user.findFirst({
+        where: eq(userTable.id, result.user.id),
       })
 
       if (!user) {
@@ -70,5 +72,6 @@ function createDeleteSessionAction(actionName: string) {
 
 export const LogoutAction = createDeleteSessionAction("logout")
 
-export const ClearCurrentSessionAction =
-  createDeleteSessionAction("clearCurrentSession")
+export const ClearCurrentSessionAction = createDeleteSessionAction(
+  "clearCurrentSession"
+)

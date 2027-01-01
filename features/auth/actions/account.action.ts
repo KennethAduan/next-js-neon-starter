@@ -5,7 +5,9 @@ import {
   UserChangePasswordSchema,
   UserProfileUpdateSchema,
 } from "@/features/users/schema/user.schema"
-import { prisma } from "@/lib/prisma"
+import { eq } from "drizzle-orm"
+import { db } from "@/lib/db"
+import { user as userTable } from "@/lib/db/schema"
 import { createUserSearchFields } from "@/lib/search/create-user-search-fields"
 import { auth } from "@/features/auth/server/auth"
 import { headers } from "next/headers"
@@ -26,7 +28,9 @@ export const getAccountProfileAction = authActionClient
       throw new ActionError("Unauthorized")
     }
     const uid = ctx.session.user.id
-    const user = await prisma.user.findUnique({ where: { id: uid } })
+    const user = await db.query.user.findFirst({
+      where: eq(userTable.id, uid),
+    })
 
     if (!user) {
       return { success: false as const, message: "User not found" }
@@ -45,7 +49,9 @@ async function persistAccountProfileUpdate(
   }
 ) {
   const { firstName, lastName, phoneNumber, photoURL } = parsedInput
-  const existing = await prisma.user.findUnique({ where: { id: uid } })
+  const existing = await db.query.user.findFirst({
+    where: eq(userTable.id, uid),
+  })
   if (!existing) {
     return { success: false as const, message: "User not found" }
   }
@@ -56,17 +62,22 @@ async function persistAccountProfileUpdate(
     email: existing.email,
   })
 
-  const updated = await prisma.user.update({
-    where: { id: uid },
-    data: {
+  const [updated] = await db
+    .update(userTable)
+    .set({
       firstName,
       lastName,
       phoneNumber,
       image: extractObjectKey(photoURL),
       name: `${firstName} ${lastName}`.trim(),
       ...search,
-    },
-  })
+    })
+    .where(eq(userTable.id, uid))
+    .returning()
+
+  if (!updated) {
+    return { success: false as const, message: "User not found" }
+  }
 
   return {
     success: true as const,
