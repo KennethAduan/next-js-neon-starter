@@ -12,7 +12,7 @@ duplicate this operational detail.
 
 ## Locked Stack
 
-- Framework: Next.js `16.3.1`
+- Framework: Next.js `16.5.3`
 - Runtime and package manager: Bun
 - Hosting: Vercel
 - Database: Neon PostgreSQL
@@ -31,7 +31,7 @@ Do not replace these choices without an explicit project decision.
 
 Before changing a Next.js API, routing convention, caching behavior, or file
 structure, read the relevant local guide under `node_modules/next/dist/docs/`.
-Next.js `16.3.1` has breaking changes from older releases. Follow its current
+Next.js `16.5.3` has breaking changes from older releases. Follow its current
 guidance and deprecation notices, not remembered patterns or web snippets.
 
 

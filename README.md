@@ -1,6 +1,6 @@
 # Next.js Neon starter (Drizzle ORM)
 
-Drizzle ORM version of the starter. Stack: Next.js 16.3.1, Bun, Drizzle ORM,
+Drizzle ORM version of the starter. Stack: Next.js 16.5.3, Bun, Drizzle ORM,
 Better Auth, Cloudflare R2, Zod.
 
 The database is a local SQLite file (`dev.db`, through `better-sqlite3`) so the

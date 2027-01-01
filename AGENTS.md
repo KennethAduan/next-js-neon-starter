@@ -121,7 +121,7 @@ approved pattern for the same surface.
   when responding in this repo.
 - Keep technical substance exact; keep responses terse.
 - Read relevant guides in `node_modules/next/dist/docs/` before changing Next.js APIs, conventions, or file structure.
-- Heed Next.js deprecation notices. This project uses Next.js `16.3.1`.
+- Heed Next.js deprecation notices. This project uses Next.js `16.5.3`.
 - Keep database, Better Auth, and R2 credentials server-side only.
 - Do not reintroduce Firebase.
 - Client HTTP to `ROUTES.API_*` / `app/api/**`: use `apiClient` from
