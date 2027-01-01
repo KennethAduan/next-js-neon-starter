@@ -2,7 +2,7 @@
 
 ## Overview
 
-Better Auth email/password with Drizzle session storage (local SQLite; Neon after `strip-to-starter`). Proxy does optimistic cookie presence check. Protected layout and `authActionClient` do authoritative session validation.
+Better Auth email/password with Drizzle session storage (local SQLite; Neon after `strip-to-starter`). Proxy does optimistic cookie presence check, and validates the session only on auth pages. Protected layout and `authActionClient` do authoritative session validation.
 
 ## File Structure
 
@@ -22,7 +22,7 @@ features/auth/
 └── server/
     ├── auth.ts                 # betterAuth config
     ├── session.server.ts       # getServerSession / deleteServerSession
-    └── verify-proxy-session.ts # cookie presence for proxy
+    └── verify-proxy-session.ts # cookie presence; real session check on auth pages
 app/api/auth/[...all]/route.ts  # Better Auth handler
 ```
 
@@ -49,6 +49,7 @@ app/api/auth/[...all]/route.ts  # Better Auth handler
 
 ## Defense in depth
 
-- Proxy: cookie presence only (`getSessionCookie`).
+- Proxy: cookie presence only (`getSessionCookie`) on protected routes. On auth pages
+  it calls `auth.api.getSession`, and clears a cookie whose session no longer exists.
 - Layout / DAL: `auth.api.getSession`.
 - Mutations: `authActionClient` middleware.
